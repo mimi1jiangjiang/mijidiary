@@ -1,0 +1,42 @@
+import { pgTable, serial, timestamp, varchar, text, uuid, index, date } from "drizzle-orm/pg-core"
+import { sql } from "drizzle-orm"
+
+
+
+export const healthCheck = pgTable("health_check", {
+	id: serial().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow(),
+});
+
+export const records = pgTable(
+	"records",
+	{
+		id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+		user_id: uuid("user_id").notNull().default(sql`auth.uid()`),
+		date: date("date").notNull(),
+		photo_url: text("photo_url"),
+		text_content: varchar("text_content", { length: 500 }).notNull(),
+		created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+		updated_at: timestamp("updated_at", { withTimezone: true }),
+	},
+	(table) => [
+		index("records_user_id_idx").on(table.user_id),
+		index("records_date_idx").on(table.date),
+		index("records_user_date_idx").on(table.user_id, table.date),
+	]
+);
+
+export const comments = pgTable(
+	"comments",
+	{
+		id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+		record_id: uuid("record_id").notNull().references(() => records.id, { onDelete: "cascade" }),
+		user_id: uuid("user_id").notNull().default(sql`auth.uid()`),
+		content: varchar("content", { length: 500 }).notNull(),
+		created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+	},
+	(table) => [
+		index("comments_record_id_idx").on(table.record_id),
+		index("comments_user_id_idx").on(table.user_id),
+	]
+);
