@@ -79,7 +79,7 @@ export default function HomePage() {
       {/* Header */}
       <header className="sticky top-0 z-10 backdrop-blur-sm" style={{ backgroundColor: 'rgba(255,245,248,0.9)' }}>
         <div className="max-w-lg mx-auto px-4 py-3 flex items-center justify-between">
-          <h1 className="text-lg font-semibold" style={{ color: '#4A3347' }}>时光粉色日记</h1>
+          <h1 className="text-lg font-semibold" style={{ color: '#4A3347' }}>简记</h1>
           <div className="flex items-center gap-3">
             <span className="text-xs" style={{ color: '#9B8A9E' }}>{user?.email}</span>
             <button
