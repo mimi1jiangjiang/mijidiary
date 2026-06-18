@@ -27,7 +27,24 @@ export async function GET(req: NextRequest) {
     .order('created_at', { ascending: true });
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ data });
+
+  // Fetch nicknames for comment authors
+  const userIds = [...new Set((data || []).map((c: { user_id: string }) => c.user_id))];
+  let profiles: { id: string; nickname: string }[] = [];
+  if (userIds.length > 0) {
+    const { data: profileData } = await client
+      .from('profiles')
+      .select('id, nickname')
+      .in('id', userIds);
+    profiles = profileData || [];
+  }
+
+  const enrichedData = (data || []).map((c: { user_id: string }) => {
+    const profile = profiles.find((p: { id: string }) => p.id === c.user_id);
+    return { ...c, nickname: profile?.nickname || '' };
+  });
+
+  return NextResponse.json({ data: enrichedData });
 }
 
 export async function POST(req: NextRequest) {

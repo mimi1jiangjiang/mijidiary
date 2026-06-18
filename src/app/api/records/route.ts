@@ -15,11 +15,15 @@ export async function GET(req: NextRequest) {
 
   const { searchParams } = new URL(req.url);
   const date = searchParams.get('date');
+  const targetUserId = searchParams.get('user_id');
+
+  // If user_id is specified, query that user's records (friend's records via RLS)
+  const queryUserId = targetUserId || user.id;
 
   let query = client
     .from('records')
     .select('*')
-    .eq('user_id', user.id)
+    .eq('user_id', queryUserId)
     .order('date', { ascending: false });
 
   if (date) {

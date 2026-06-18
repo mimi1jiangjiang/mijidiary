@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/lib/auth-context';
-import { useRouter, useParams } from 'next/navigation';
+import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 
 interface Record {
@@ -21,13 +21,16 @@ interface Comment {
   user_id: string;
   content: string;
   created_at: string;
+  nickname?: string;
 }
 
 export default function RecordDetailPage() {
   const { session, isLoading, isAuthenticated, user } = useAuth();
   const router = useRouter();
   const params = useParams();
+  const searchParams = useSearchParams();
   const recordId = params.id as string;
+  const fromFriend = searchParams.get('from') === 'friend';
 
   const [record, setRecord] = useState<Record | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
@@ -36,6 +39,9 @@ export default function RecordDetailPage() {
   const [submittingComment, setSubmittingComment] = useState(false);
   const [error, setError] = useState('');
   const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
+  const [recordOwnerNickname, setRecordOwnerNickname] = useState('');
+
+  const isOwnRecord = record?.user_id === user?.id;
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -52,6 +58,10 @@ export default function RecordDetailPage() {
       const json = await res.json();
       if (json.data) {
         setRecord(json.data);
+        // If it's someone else's record, fetch their nickname
+        if (json.data.user_id !== user?.id) {
+          fetchNickname(json.data.user_id);
+        }
       } else if (json.error) {
         setError(json.error);
       }
@@ -60,7 +70,22 @@ export default function RecordDetailPage() {
     } finally {
       setLoadingRecord(false);
     }
-  }, [session?.access_token, recordId]);
+  }, [session?.access_token, recordId, user?.id]);
+
+  const fetchNickname = async (userId: string) => {
+    if (!session?.access_token) return;
+    try {
+      const res = await fetch(`/api/profiles?id=${userId}`, {
+        headers: { 'x-session': session.access_token },
+      });
+      const json = await res.json();
+      if (json.data?.nickname) {
+        setRecordOwnerNickname(json.data.nickname);
+      }
+    } catch {
+      // ignore
+    }
+  };
 
   const fetchComments = useCallback(async () => {
     if (!session?.access_token || !recordId) return;
@@ -138,6 +163,14 @@ export default function RecordDetailPage() {
   const isToday = record?.date === new Date().toISOString().split('T')[0];
   const photoUrls = record?.photo_urls || [];
 
+  const handleBack = () => {
+    if (fromFriend && record?.user_id) {
+      router.push(`/friends/${record.user_id}`);
+    } else {
+      router.push('/');
+    }
+  };
+
   if (isLoading || loadingRecord) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#FFF5F8' }}>
@@ -163,12 +196,14 @@ export default function RecordDetailPage() {
       {/* Header */}
       <header className="sticky top-0 z-10 backdrop-blur-sm" style={{ backgroundColor: 'rgba(255,245,248,0.9)' }}>
         <div className="max-w-lg mx-auto px-4 py-3 flex items-center justify-between">
-          <button onClick={() => router.push('/')} className="flex items-center gap-1 text-sm transition-colors" style={{ color: '#E8758A' }}>
+          <button onClick={handleBack} className="flex items-center gap-1 text-sm transition-colors" style={{ color: '#E8758A' }}>
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
             返回
           </button>
-          <h1 className="text-sm font-medium" style={{ color: '#4A3347' }}>记录详情</h1>
-          {isToday ? (
+          <h1 className="text-sm font-medium" style={{ color: '#4A3347' }}>
+            {isOwnRecord ? '记录详情' : `${recordOwnerNickname || '好友'}的日记`}
+          </h1>
+          {isOwnRecord && isToday ? (
             <button
               onClick={() => router.push('/record/new')}
               className="text-sm transition-colors"
@@ -314,7 +349,7 @@ export default function RecordDetailPage() {
                 >
                   <div className="flex items-center justify-between mb-1">
                     <span className="text-xs font-medium" style={{ color: '#E8758A' }}>
-                      {comment.user_id === user?.id ? '我' : comment.user_id.slice(0, 8) + '...'}
+                      {comment.user_id === user?.id ? '我' : (comment.nickname || comment.user_id.slice(0, 8) + '...')}
                     </span>
                     <span className="text-xs" style={{ color: '#9B8A9E' }}>
                       {formatTime(comment.created_at)}

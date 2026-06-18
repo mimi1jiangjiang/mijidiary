@@ -19,7 +19,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     .from('records')
     .select('*')
     .eq('id', id)
-    .eq('user_id', user.id)
     .maybeSingle();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });

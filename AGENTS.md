@@ -1,8 +1,8 @@
-# 项目上下文：简记
+# 项目上下文：咪记
 
 ## 项目概览
 
-每日记录 Web 应用，用户可每天创建一条记录（1-3张照片+50-200字文字），支持时间轴浏览、记录详情和留言功能。
+每日记录 Web 应用，用户可每天创建一条记录（1-3张照片+50-200字文字），支持时间轴浏览、记录详情、留言和好友功能。
 
 ### 版本技术栈
 
@@ -22,9 +22,12 @@
 │   ├── app/                # 页面路由与布局
 │   │   ├── api/            # API 路由
 │   │   │   ├── comments/   # 留言 API
+│   │   │   ├── friends/    # 好友 API (含 search 子路由)
+│   │   │   ├── profiles/   # 用户资料 API
 │   │   │   ├── records/    # 记录 API (含 [id] 子路由)
 │   │   │   ├── supabase-config/ # Supabase 配置 API
 │   │   │   └── upload/     # 照片上传 API
+│   │   ├── friends/        # 好友页面 (含 [id] 查看好友记录)
 │   │   ├── login/          # 登录/注册页
 │   │   ├── record/         # 记录页面
 │   │   │   ├── new/        # 新建记录
@@ -58,10 +61,18 @@
 ### 表结构
 - **records**: id(uuid PK), user_id(uuid, default auth.uid()), date, photo_urls(jsonb, URL数组1-3张), text_content, created_at, updated_at
 - **comments**: id(uuid PK), record_id(uuid FK→records), user_id(uuid, default auth.uid()), content, created_at
+- **profiles**: id(uuid PK FK→auth.users), nickname(text), created_at
+- **friend_requests**: id(uuid PK), sender_id(uuid FK→auth.users), receiver_id(uuid FK→auth.users), status(text: pending/accepted/rejected), created_at, updated_at
 
 ### RLS 策略
-- records: 场景 D (用户私有) - 用户只能操作自己的数据
-- comments: 场景 C (仅登录用户可读) + 场景 D (更新/删除仅限自己)
+- records: 自己可读写 + 好友可读（is_friend 函数判断）
+- comments: 登录用户可读 + 自己/好友的记录可写 + 更新/删除仅限自己
+- profiles: 登录用户可读所有 + 只能改自己的
+- friend_requests: 参与方（发送/接收）可读 + 发送方可插入 + 接收方可更新
+
+### 数据库函数
+- `is_friend(uid1, uid2)`: 判断两用户是否为已接受的好友
+- `handle_new_user()`: 新用户注册时自动创建 profile
 
 ### Storage
 - Bucket: `photos` (public)
@@ -74,7 +85,7 @@
 | 路径 | 方法 | 认证 | 功能 |
 |------|------|------|------|
 | /api/supabase-config | GET | 否 | 获取 Supabase 配置 |
-| /api/records | GET | 是 | 获取记录列表 (支持 ?date= 过滤) |
+| /api/records | GET | 是 | 获取记录列表 (支持 ?date= 和 ?user_id= 过滤) |
 | /api/records | POST | 是 | 创建记录 |
 | /api/records | PUT | 是 | 更新记录 |
 | /api/records/[id] | GET | 是 | 获取单条记录 |
@@ -82,6 +93,11 @@
 | /api/comments | POST | 是 | 添加留言 |
 | /api/upload | POST | 是 | 上传照片 |
 | /api/upload | DELETE | 是 | 删除照片 (?path=) |
+| /api/friends | GET | 是 | 获取好友列表和待处理请求 |
+| /api/friends | POST | 是 | 发送好友请求 |
+| /api/friends | PUT | 是 | 接受/拒绝好友请求 |
+| /api/friends/search | GET | 是 | 搜索用户 (?q=) |
+| /api/profiles | GET | 是 | 获取用户资料 (?user_id=) |
 
 ## 开发规范
 
