@@ -8,7 +8,7 @@ interface Record {
     id: string;
     user_id: string;
     date: string;
-    photo_url: string | null;
+    photo_urls: string[];
     text_content: string;
     created_at: string;
     updated_at: string | null;
@@ -185,14 +185,22 @@ export default function HomePage() {
                             backgroundColor: "#FFFFFF"
                         }}>
                         <div className="flex gap-3">
-                            {record.photo_url && <div className="w-16 h-16 rounded-xl overflow-hidden flex-shrink-0">
+                            {record.photo_urls && record.photo_urls.length > 0 ? <div className="w-20 h-20 rounded-xl overflow-hidden flex-shrink-0 relative">
                                 <Image
-                                    src={record.photo_url}
+                                    src={record.photo_urls[0]}
                                     alt=""
-                                    width={64}
-                                    height={64}
+                                    width={80}
+                                    height={80}
                                     className="w-full h-full object-cover"
                                     unoptimized />
+                                {record.photo_urls.length > 1 && <div className="absolute bottom-1 right-1 bg-black/50 text-white text-[10px] px-1.5 py-0.5 rounded-full">
+                                    +{record.photo_urls.length - 1}
+                                </div>}
+                            </div> : <div className="w-20 h-20 rounded-xl flex-shrink-0 flex items-center justify-center"
+                                style={{
+                                    backgroundColor: "#FDDCE6"
+                                }}>
+                                <span className="text-2xl">📝</span>
                             </div>}
                             <div className="flex-1 min-w-0">
                                 <p
