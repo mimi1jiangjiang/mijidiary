@@ -26,6 +26,10 @@ export default function HomePage() {
     const [records, setRecords] = useState<Record[]>([]);
     const [loadingRecords, setLoadingRecords] = useState(true);
     const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+    const [nickname, setNickname] = useState("");
+    const [editingNickname, setEditingNickname] = useState(false);
+    const [nicknameInput, setNicknameInput] = useState("");
+    const [savingNickname, setSavingNickname] = useState(false);
     const router = useRouter();
 
     const fetchRecords = useCallback(async () => {
@@ -51,6 +55,56 @@ export default function HomePage() {
         }
     }, [session?.access_token]);
 
+    const fetchNickname = useCallback(async () => {
+        if (!session?.access_token || !user)
+            return;
+
+        try {
+            const res = await fetch(`/api/profiles?id=${user.id}`, {
+                headers: {
+                    "x-session": session.access_token
+                }
+            });
+
+            const json = await res.json();
+
+            if (json.data) {
+                setNickname(json.data.nickname || "");
+            }
+        } catch (err) {
+            console.error("Failed to fetch nickname:", err);
+        }
+    }, [session?.access_token, user]);
+
+    const handleSaveNickname = async () => {
+        if (!session?.access_token || !nicknameInput.trim())
+            return;
+
+        setSavingNickname(true);
+
+        try {
+            const res = await fetch("/api/profiles", {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    "x-session": session.access_token
+                },
+                body: JSON.stringify({ nickname: nicknameInput.trim() })
+            });
+
+            const json = await res.json();
+
+            if (json.data) {
+                setNickname(json.data.nickname);
+                setEditingNickname(false);
+            }
+        } catch (err) {
+            console.error("Failed to save nickname:", err);
+        } finally {
+            setSavingNickname(false);
+        }
+    };
+
     useEffect(() => {
         if (!isLoading && !isAuthenticated) {
             router.push("/login");
@@ -59,8 +113,9 @@ export default function HomePage() {
 
         if (isAuthenticated) {
             fetchRecords();
+            fetchNickname();
         }
-    }, [isLoading, isAuthenticated, router, fetchRecords]);
+    }, [isLoading, isAuthenticated, router, fetchRecords, fetchNickname]);
 
     const handleSignOut = async () => {
         await signOut();
@@ -108,12 +163,58 @@ export default function HomePage() {
                     backgroundColor: "rgba(255,245,248,0.9)"
                 }}>
                 <div className="max-w-lg mx-auto px-4 py-3 flex items-center justify-between">
-                    <h1
-                        className="text-lg font-semibold"
-                        style={{
-                            color: "#4A3347",
-                            fontFamily: "DOUYINSANSBOLD-GB"
-                        }}>咪记</h1>
+                    <div className="flex items-center gap-2">
+                        <h1
+                            className="text-lg font-semibold"
+                            style={{
+                                color: "#4A3347",
+                                fontFamily: "DOUYINSANSBOLD-GB"
+                            }}>咪记</h1>
+                        {editingNickname ? <div className="flex items-center gap-1">
+                            <input
+                                type="text"
+                                value={nicknameInput}
+                                onChange={(e) => setNicknameInput(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter")
+                                        handleSaveNickname();
+                                    if (e.key === "Escape")
+                                        setEditingNickname(false);
+                                }}
+                                maxLength={20}
+                                autoFocus
+                                placeholder="输入昵称"
+                                className="text-xs px-2 py-1 rounded-lg border outline-none w-24"
+                                style={{
+                                    borderColor: "#F8A4B8",
+                                    color: "#4A3347",
+                                    backgroundColor: "#FFFFFF"
+                                }} />
+                            <button
+                                onClick={handleSaveNickname}
+                                disabled={savingNickname || !nicknameInput.trim()}
+                                className="text-xs px-2 py-1 rounded-lg text-white"
+                                style={{
+                                    backgroundColor: savingNickname || !nicknameInput.trim() ? "#FDDCE6" : "#F8A4B8"
+                                }}>
+                                {savingNickname ? "..." : "OK"}
+                            </button>
+                        </div> : <button
+                            onClick={() => {
+                                setNicknameInput(nickname);
+                                setEditingNickname(true);
+                            }}
+                            className="text-xs px-2 py-1 rounded-lg transition-all duration-200 hover:shadow-sm flex items-center gap-0.5"
+                            style={{
+                                backgroundColor: "#FDDCE6",
+                                color: "#E8758A"
+                            }}>
+                            <span>{nickname || "设置昵称"}</span>
+                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+                            </svg>
+                        </button>}
+                    </div>
                     <div className="flex items-center gap-3">
                         <button
                             onClick={() => router.push('/friends')}
