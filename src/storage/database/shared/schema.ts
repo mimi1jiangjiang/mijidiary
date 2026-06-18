@@ -1,4 +1,4 @@
-import { pgTable, serial, timestamp, varchar, text, uuid, index, date } from "drizzle-orm/pg-core"
+import { pgTable, serial, timestamp, varchar, text, uuid, index, date, jsonb } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 
@@ -14,7 +14,7 @@ export const records = pgTable(
 		id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
 		user_id: uuid("user_id").notNull().default(sql`auth.uid()`),
 		date: date("date").notNull(),
-		photo_url: text("photo_url"),
+		photo_urls: jsonb("photo_urls").$type<string[]>().default([]),
 		text_content: varchar("text_content", { length: 500 }).notNull(),
 		created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 		updated_at: timestamp("updated_at", { withTimezone: true }),

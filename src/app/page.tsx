@@ -1,197 +1,259 @@
-'use client';
-
-import { useEffect, useState, useCallback } from 'react';
-import { useAuth } from '@/lib/auth-context';
-import { useRouter } from 'next/navigation';
-import Image from 'next/image';
+"use client";
+import { useEffect, useState, useCallback } from "react";
+import { useAuth } from "@/lib/auth-context";
+import { useRouter } from "next/navigation";
+import Image from "next/image";
 
 interface Record {
-  id: string;
-  user_id: string;
-  date: string;
-  photo_url: string | null;
-  text_content: string;
-  created_at: string;
-  updated_at: string | null;
+    id: string;
+    user_id: string;
+    date: string;
+    photo_url: string | null;
+    text_content: string;
+    created_at: string;
+    updated_at: string | null;
 }
 
 export default function HomePage() {
-  const { user, session, isLoading, isAuthenticated, signOut } = useAuth();
-  const [records, setRecords] = useState<Record[]>([]);
-  const [loadingRecords, setLoadingRecords] = useState(true);
-  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
-  const router = useRouter();
+    const {
+        user,
+        session,
+        isLoading,
+        isAuthenticated,
+        signOut
+    } = useAuth();
 
-  const fetchRecords = useCallback(async () => {
-    if (!session?.access_token) return;
-    try {
-      const res = await fetch('/api/records', {
-        headers: { 'x-session': session.access_token },
-      });
-      const json = await res.json();
-      if (json.data) {
-        setRecords(json.data);
-      }
-    } catch (err) {
-      console.error('Failed to fetch records:', err);
-    } finally {
-      setLoadingRecords(false);
-    }
-  }, [session?.access_token]);
+    const [records, setRecords] = useState<Record[]>([]);
+    const [loadingRecords, setLoadingRecords] = useState(true);
+    const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+    const router = useRouter();
 
-  useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
-      router.push('/login');
-      return;
-    }
-    if (isAuthenticated) {
-      fetchRecords();
-    }
-  }, [isLoading, isAuthenticated, router, fetchRecords]);
+    const fetchRecords = useCallback(async () => {
+        if (!session?.access_token)
+            return;
 
-  const handleSignOut = async () => {
-    await signOut();
-  };
+        try {
+            const res = await fetch("/api/records", {
+                headers: {
+                    "x-session": session.access_token
+                }
+            });
 
-  const formatDate = (dateStr: string) => {
-    const date = new Date(dateStr + 'T00:00:00');
-    const year = date.getFullYear();
-    const month = date.getMonth() + 1;
-    const day = date.getDate();
-    const weekDays = ['日', '一', '二', '三', '四', '五', '六'];
-    const weekDay = weekDays[date.getDay()];
-    return `${year}年${month}月${day}日 周${weekDay}`;
-  };
+            const json = await res.json();
 
-  const today = new Date().toISOString().split('T')[0];
-  const hasTodayRecord = records.some((r) => r.date === today);
+            if (json.data) {
+                setRecords(json.data);
+            }
+        } catch (err) {
+            console.error("Failed to fetch records:", err);
+        } finally {
+            setLoadingRecords(false);
+        }
+    }, [session?.access_token]);
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#FFF5F8' }}>
-        <div className="text-sm" style={{ color: '#9B8A9E' }}>加载中...</div>
-      </div>
-    );
-  }
+    useEffect(() => {
+        if (!isLoading && !isAuthenticated) {
+            router.push("/login");
+            return;
+        }
 
-  return (
-    <div className="min-h-screen" style={{ backgroundColor: '#FFF5F8' }}>
-      {/* Header */}
-      <header className="sticky top-0 z-10 backdrop-blur-sm" style={{ backgroundColor: 'rgba(255,245,248,0.9)' }}>
-        <div className="max-w-lg mx-auto px-4 py-3 flex items-center justify-between">
-          <h1 className="text-lg font-semibold" style={{ color: '#4A3347' }}>简记</h1>
-          <div className="flex items-center gap-3">
-            <span className="text-xs" style={{ color: '#9B8A9E' }}>{user?.email}</span>
-            <button
-              onClick={() => setShowLogoutConfirm(true)}
-              className="text-xs px-3 py-1.5 rounded-lg transition-all duration-200 hover:shadow-sm"
-              style={{ backgroundColor: '#FDDCE6', color: '#E8758A' }}
-            >
-              登出
-            </button>
-          </div>
-        </div>
-      </header>
+        if (isAuthenticated) {
+            fetchRecords();
+        }
+    }, [isLoading, isAuthenticated, router, fetchRecords]);
 
-      <main className="max-w-lg mx-auto px-4 py-4 pb-24">
-        {/* Today Record Button */}
-        {!hasTodayRecord && (
-          <button
-            onClick={() => router.push('/record/new')}
-            className="w-full py-3 rounded-2xl text-sm font-medium text-white transition-all duration-200 hover:shadow-md active:scale-[0.98] mb-4"
-            style={{ backgroundColor: '#F8A4B8' }}
-          >
-            记录今天的美好时光
-          </button>
-        )}
-        {hasTodayRecord && (
-          <button
-            onClick={() => {
-              const todayRecord = records.find((r) => r.date === today);
-              if (todayRecord) router.push(`/record/${todayRecord.id}`);
-            }}
-            className="w-full py-3 rounded-2xl text-sm font-medium transition-all duration-200 hover:shadow-md active:scale-[0.98] mb-4"
-            style={{ backgroundColor: '#FDDCE6', color: '#E8758A' }}
-          >
-            查看今天的记录
-          </button>
-        )}
+    const handleSignOut = async () => {
+        await signOut();
+    };
 
-        {/* Records List */}
-        {loadingRecords ? (
-          <div className="flex items-center justify-center py-20">
-            <div className="text-sm" style={{ color: '#9B8A9E' }}>加载记录中...</div>
-          </div>
-        ) : records.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20">
-            <div className="text-5xl mb-4 animate-bounce" style={{ animationDuration: '2s' }}>🌸</div>
-            <p className="text-sm font-medium mb-1" style={{ color: '#4A3347' }}>还没有记录哦</p>
-            <p className="text-xs" style={{ color: '#9B8A9E' }}>点击上方按钮，记录今天的小确幸吧</p>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {records.map((record) => (
-              <button
-                key={record.id}
-                onClick={() => router.push(`/record/${record.id}`)}
-                className="w-full rounded-2xl p-4 shadow-sm transition-all duration-200 hover:shadow-md active:scale-[0.98] text-left"
-                style={{ backgroundColor: '#FFFFFF' }}
-              >
-                <div className="flex gap-3">
-                  {record.photo_url && (
-                    <div className="w-16 h-16 rounded-xl overflow-hidden flex-shrink-0">
-                      <Image
-                        src={record.photo_url}
-                        alt=""
-                        width={64}
-                        height={64}
-                        className="w-full h-full object-cover"
-                        unoptimized
-                      />
-                    </div>
-                  )}
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs mb-1" style={{ color: '#9B8A9E' }}>
-                      {formatDate(record.date)}
-                    </p>
-                    <p className="text-sm leading-relaxed line-clamp-2" style={{ color: '#4A3347' }}>
-                      {record.text_content.length > 30
-                        ? record.text_content.slice(0, 30) + '...'
-                        : record.text_content}
-                    </p>
-                  </div>
-                </div>
-              </button>
-            ))}
-          </div>
-        )}
-      </main>
+    const formatDate = (dateStr: string) => {
+        const date = new Date(dateStr + "T00:00:00");
+        const year = date.getFullYear();
+        const month = date.getMonth() + 1;
+        const day = date.getDate();
+        const weekDays = ["日", "一", "二", "三", "四", "五", "六"];
+        const weekDay = weekDays[date.getDay()];
+        return `${year}年${month}月${day}日 周${weekDay}`;
+    };
 
-      {/* Logout Confirmation Modal */}
-      {showLogoutConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center px-4" style={{ backgroundColor: 'rgba(74,51,71,0.3)' }}>
-          <div className="rounded-2xl p-6 w-full max-w-xs shadow-lg" style={{ backgroundColor: '#FFFFFF' }}>
-            <p className="text-sm font-medium mb-1 text-center" style={{ color: '#4A3347' }}>确认登出</p>
-            <p className="text-xs mb-5 text-center" style={{ color: '#9B8A9E' }}>登出后需要重新登录才能查看日记</p>
-            <div className="flex gap-3">
-              <button
-                onClick={() => setShowLogoutConfirm(false)}
-                className="flex-1 py-2 rounded-xl text-sm transition-all duration-200"
-                style={{ backgroundColor: '#FDDCE6', color: '#4A3347' }}
-              >
-                取消
-              </button>
-              <button
-                onClick={handleSignOut}
-                className="flex-1 py-2 rounded-xl text-sm text-white transition-all duration-200"
-                style={{ backgroundColor: '#E8758A' }}
-              >
-                登出
-              </button>
+    const today = new Date().toISOString().split("T")[0];
+    const hasTodayRecord = records.some(r => r.date === today);
+
+    if (isLoading) {
+        return (
+            <div
+                className="min-h-screen flex items-center justify-center"
+                style={{
+                    backgroundColor: "#FFF5F8"
+                }}>
+                <div
+                    className="text-sm"
+                    style={{
+                        color: "#9B8A9E"
+                    }}>加载中...</div>
             </div>
-          </div>
+        );
+    }
+
+    return (
+        <div
+            className="min-h-screen"
+            style={{
+                backgroundColor: "#FFF5F8"
+            }}>
+            {}
+            <header
+                className="sticky top-0 z-10 backdrop-blur-sm"
+                style={{
+                    backgroundColor: "rgba(255,245,248,0.9)"
+                }}>
+                <div className="max-w-lg mx-auto px-4 py-3 flex items-center justify-between">
+                    <h1
+                        className="text-lg font-semibold"
+                        style={{
+                            color: "#4A3347",
+                            fontFamily: "DOUYINSANSBOLD-GB"
+                        }}>咪记</h1>
+                    <div className="flex items-center gap-3">
+                        <span
+                            className="text-xs"
+                            style={{
+                                color: "#9B8A9E"
+                            }}>{user?.email}</span>
+                        <button
+                            onClick={() => setShowLogoutConfirm(true)}
+                            className="text-xs px-3 py-1.5 rounded-lg transition-all duration-200 hover:shadow-sm"
+                            style={{
+                                backgroundColor: "#FDDCE6",
+                                color: "#E8758A"
+                            }}>登出
+                                        </button>
+                    </div>
+                </div>
+            </header>
+            <main className="max-w-lg mx-auto px-4 py-4 pb-24">
+                {}
+                {!hasTodayRecord && <button
+                    onClick={() => router.push("/record/new")}
+                    className="w-full py-3 rounded-2xl text-sm font-medium text-white transition-all duration-200 hover:shadow-md active:scale-[0.98] mb-4"
+                    style={{
+                        backgroundColor: "#F8A4B8"
+                    }}>记录今天的美好时光
+                              </button>}
+                {hasTodayRecord && <button
+                    onClick={() => {
+                        const todayRecord = records.find(r => r.date === today);
+
+                        if (todayRecord)
+                            router.push(`/record/${todayRecord.id}`);
+                    }}
+                    className="w-full py-3 rounded-2xl text-sm font-medium transition-all duration-200 hover:shadow-md active:scale-[0.98] mb-4"
+                    style={{
+                        backgroundColor: "#FDDCE6",
+                        color: "#E8758A"
+                    }}>查看今天的记录
+                              </button>}
+                {}
+                {loadingRecords ? <div className="flex items-center justify-center py-20">
+                    <div
+                        className="text-sm"
+                        style={{
+                            color: "#9B8A9E"
+                        }}>加载记录中...</div>
+                </div> : records.length === 0 ? <div className="flex flex-col items-center justify-center py-20">
+                    <div
+                        className="text-5xl mb-4 animate-bounce"
+                        style={{
+                            animationDuration: "2s"
+                        }}>🌸</div>
+                    <p
+                        className="text-sm font-medium mb-1"
+                        style={{
+                            color: "#4A3347"
+                        }}>还没有记录哦</p>
+                    <p
+                        className="text-xs"
+                        style={{
+                            color: "#9B8A9E"
+                        }}>点击上方按钮，记录今天的小确幸吧</p>
+                </div> : <div className="space-y-3">
+                    {records.map(record => <button
+                        key={record.id}
+                        onClick={() => router.push(`/record/${record.id}`)}
+                        className="w-full rounded-2xl p-4 shadow-sm transition-all duration-200 hover:shadow-md active:scale-[0.98] text-left"
+                        style={{
+                            backgroundColor: "#FFFFFF"
+                        }}>
+                        <div className="flex gap-3">
+                            {record.photo_url && <div className="w-16 h-16 rounded-xl overflow-hidden flex-shrink-0">
+                                <Image
+                                    src={record.photo_url}
+                                    alt=""
+                                    width={64}
+                                    height={64}
+                                    className="w-full h-full object-cover"
+                                    unoptimized />
+                            </div>}
+                            <div className="flex-1 min-w-0">
+                                <p
+                                    className="text-xs mb-1"
+                                    style={{
+                                        color: "#9B8A9E"
+                                    }}>
+                                    {formatDate(record.date)}
+                                </p>
+                                <p
+                                    className="text-sm leading-relaxed line-clamp-2"
+                                    style={{
+                                        color: "#4A3347"
+                                    }}>
+                                    {record.text_content.length > 30 ? record.text_content.slice(0, 30) + "..." : record.text_content}
+                                </p>
+                            </div>
+                        </div>
+                    </button>)}
+                </div>}
+            </main>
+            {}
+            {showLogoutConfirm && <div
+                className="fixed inset-0 z-50 flex items-center justify-center px-4"
+                style={{
+                    backgroundColor: "rgba(74,51,71,0.3)"
+                }}>
+                <div
+                    className="rounded-2xl p-6 w-full max-w-xs shadow-lg"
+                    style={{
+                        backgroundColor: "#FFFFFF"
+                    }}>
+                    <p
+                        className="text-sm font-medium mb-1 text-center"
+                        style={{
+                            color: "#4A3347"
+                        }}>确认登出</p>
+                    <p
+                        className="text-xs mb-5 text-center"
+                        style={{
+                            color: "#9B8A9E"
+                        }}>登出后需要重新登录才能查看日记</p>
+                    <div className="flex gap-3">
+                        <button
+                            onClick={() => setShowLogoutConfirm(false)}
+                            className="flex-1 py-2 rounded-xl text-sm transition-all duration-200"
+                            style={{
+                                backgroundColor: "#FDDCE6",
+                                color: "#4A3347"
+                            }}>取消
+                                          </button>
+                        <button
+                            onClick={handleSignOut}
+                            className="flex-1 py-2 rounded-xl text-sm text-white transition-all duration-200"
+                            style={{
+                                backgroundColor: "#E8758A"
+                            }}>登出
+                                          </button>
+                    </div>
+                </div>
+            </div>}
         </div>
-      )}
-    </div>
-  );
+    );
 }

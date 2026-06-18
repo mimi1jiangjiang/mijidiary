@@ -9,7 +9,7 @@ interface Record {
   id: string;
   user_id: string;
   date: string;
-  photo_url: string | null;
+  photo_urls: string[];
   text_content: string;
   created_at: string;
   updated_at: string | null;
@@ -35,6 +35,7 @@ export default function RecordDetailPage() {
   const [loadingRecord, setLoadingRecord] = useState(true);
   const [submittingComment, setSubmittingComment] = useState(false);
   const [error, setError] = useState('');
+  const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -135,6 +136,7 @@ export default function RecordDetailPage() {
   };
 
   const isToday = record?.date === new Date().toISOString().split('T')[0];
+  const photoUrls = record?.photo_urls || [];
 
   if (isLoading || loadingRecord) {
     return (
@@ -166,7 +168,7 @@ export default function RecordDetailPage() {
             返回
           </button>
           <h1 className="text-sm font-medium" style={{ color: '#4A3347' }}>记录详情</h1>
-          {isToday && (
+          {isToday ? (
             <button
               onClick={() => router.push('/record/new')}
               className="text-sm transition-colors"
@@ -174,25 +176,68 @@ export default function RecordDetailPage() {
             >
               编辑
             </button>
+          ) : (
+            <div className="w-8" />
           )}
-          {!isToday && <div className="w-8" />}
         </div>
       </header>
 
       <main className="max-w-lg mx-auto px-4 py-4 space-y-4">
         {/* Record Detail Card */}
         <div className="rounded-2xl overflow-hidden shadow-sm" style={{ backgroundColor: '#FFFFFF' }}>
-          {/* Photo */}
-          {record.photo_url && (
-            <div className="w-full">
-              <Image
-                src={record.photo_url}
-                alt="记录照片"
-                width={600}
-                height={400}
-                className="w-full object-cover"
-                unoptimized
-              />
+          {/* Photos - Gallery with dots indicator */}
+          {photoUrls.length > 0 && (
+            <div className="w-full relative">
+              <div className="w-full relative" style={{ minHeight: '300px' }}>
+                <Image
+                  src={photoUrls[currentPhotoIndex]}
+                  alt={`照片 ${currentPhotoIndex + 1}`}
+                  width={600}
+                  height={400}
+                  className="w-full object-cover"
+                  style={{ maxHeight: '400px' }}
+                  unoptimized
+                />
+              </div>
+
+              {/* Navigation arrows for multiple photos */}
+              {photoUrls.length > 1 && (
+                <>
+                  {currentPhotoIndex > 0 && (
+                    <button
+                      onClick={() => setCurrentPhotoIndex(prev => prev - 1)}
+                      className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center shadow-md transition-all duration-200"
+                      style={{ backgroundColor: 'rgba(255,255,255,0.85)' }}
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4A3347" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+                    </button>
+                  )}
+                  {currentPhotoIndex < photoUrls.length - 1 && (
+                    <button
+                      onClick={() => setCurrentPhotoIndex(prev => prev + 1)}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center shadow-md transition-all duration-200"
+                      style={{ backgroundColor: 'rgba(255,255,255,0.85)' }}
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4A3347" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+                    </button>
+                  )}
+
+                  {/* Dots indicator */}
+                  <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
+                    {photoUrls.map((_, index) => (
+                      <button
+                        key={index}
+                        onClick={() => setCurrentPhotoIndex(index)}
+                        className="w-2 h-2 rounded-full transition-all duration-200"
+                        style={{
+                          backgroundColor: index === currentPhotoIndex ? '#FFFFFF' : 'rgba(255,255,255,0.5)',
+                          transform: index === currentPhotoIndex ? 'scale(1.3)' : 'scale(1)',
+                        }}
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
             </div>
           )}
 

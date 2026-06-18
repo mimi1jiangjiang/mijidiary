@@ -24,5 +24,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   if (!data) return NextResponse.json({ error: '记录不存在' }, { status: 404 });
-  return NextResponse.json({ data });
+
+  // Parse photo_urls from JSON string if needed
+  const parsedUrls = typeof data.photo_urls === 'string' ? JSON.parse(data.photo_urls) : (data.photo_urls || []);
+
+  return NextResponse.json({ data: { ...data, photo_urls: parsedUrls } });
 }

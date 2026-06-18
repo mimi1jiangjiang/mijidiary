@@ -2,7 +2,7 @@
 
 ## 项目概览
 
-每日记录 Web 应用，用户可每天创建一条记录（1张照片+50-100字文字），支持时间轴浏览、记录详情和留言功能。
+每日记录 Web 应用，用户可每天创建一条记录（1-3张照片+50-200字文字），支持时间轴浏览、记录详情和留言功能。
 
 ### 版本技术栈
 
@@ -56,7 +56,7 @@
 ## 数据库
 
 ### 表结构
-- **records**: id(uuid PK), user_id(uuid, default auth.uid()), date, photo_url, text_content, created_at, updated_at
+- **records**: id(uuid PK), user_id(uuid, default auth.uid()), date, photo_urls(jsonb, URL数组1-3张), text_content, created_at, updated_at
 - **comments**: id(uuid PK), record_id(uuid FK→records), user_id(uuid, default auth.uid()), content, created_at
 
 ### RLS 策略
