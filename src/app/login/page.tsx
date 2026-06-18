@@ -5,8 +5,8 @@ import { useAuth } from '@/lib/auth-context';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 
-const APP_ICON = 'https://coze-coding-project.tos.coze.site/gen_project_icon/2026-06-18/7652733085540237331_1781793101.png?sign=4903857142-03b81c78d0-0-380454f527f834024f16500a0be3218037a1de9393d33e67ff81bf08cddbba0e';
-const APP_NAME = '简记';
+const APP_ICON = '/logo-cat.png';
+const APP_NAME = '咪记';
 
 export default function LoginPage() {
   const [isLogin, setIsLogin] = useState(true);

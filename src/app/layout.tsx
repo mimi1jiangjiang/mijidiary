@@ -4,7 +4,7 @@ import { SupabaseConfigProvider } from '@/lib/supabase-config-inject';
 import { AuthProvider } from '@/lib/auth-context';
 
 export const metadata: Metadata = {
-  title: '简记',
+  title: '咪记',
   description: '记录每天的美好时光',
 };
 
