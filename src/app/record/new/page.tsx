@@ -23,7 +23,7 @@ export default function NewRecordPage() {
   const { session, isLoading, isAuthenticated } = useAuth();
   const router = useRouter();
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
   const [textContent, setTextContent] = useState('');
   const [photos, setPhotos] = useState<PhotoItem[]>([]);
   const [uploading, setUploading] = useState(false);

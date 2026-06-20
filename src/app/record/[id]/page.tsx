@@ -160,7 +160,7 @@ export default function RecordDetailPage() {
     });
   };
 
-  const isToday = record?.date === new Date().toISOString().split('T')[0];
+  const isToday = record?.date === new Date().toLocaleDateString("sv-SE", { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
   const photoUrls = record?.photo_urls || [];
 
   const handleBack = () => {

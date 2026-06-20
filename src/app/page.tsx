@@ -131,7 +131,7 @@ export default function HomePage() {
         return `${year}年${month}月${day}日 周${weekDay}`;
     };
 
-    const today = new Date().toISOString().split("T")[0];
+    const today = new Date().toLocaleDateString("sv-SE", { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
     const hasTodayRecord = records.some(r => r.date === today);
 
     if (isLoading) {
