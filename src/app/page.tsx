@@ -244,26 +244,32 @@ export default function HomePage() {
             </header>
             <main className="max-w-lg mx-auto px-4 py-4 pb-24">
                 {}
-                {!hasTodayRecord && <button
+                {hasTodayRecord
+                    ? <button
+                        onClick={() => {
+                            const todayRecord = records.find(r => r.date === today);
+                            if (todayRecord) router.push(`/record/${todayRecord.id}`);
+                        }}
+                        className="w-full py-3 rounded-2xl text-sm font-medium transition-all duration-200 hover:shadow-md active:scale-[0.98] mb-4"
+                        style={{ backgroundColor: "#FDDCE6", color: "#E8758A" }}
+                    >查看今天的记录</button>
+                    : <button
+                        onClick={() => router.push("/record/new")}
+                        className="w-full py-3 rounded-2xl text-sm font-medium text-white transition-all duration-200 hover:shadow-md active:scale-[0.98] mb-4"
+                        style={{ backgroundColor: "#F8A4B8" }}
+                    >记录今天的美好时光</button>
+                }
+                {}
+                <button
                     onClick={() => router.push("/record/new")}
-                    className="w-full py-3 rounded-2xl text-sm font-medium text-white transition-all duration-200 hover:shadow-md active:scale-[0.98] mb-4"
-                    style={{
-                        backgroundColor: "#F8A4B8"
-                    }}>记录今天的美好时光
-                              </button>}
-                {hasTodayRecord && <button
-                    onClick={() => {
-                        const todayRecord = records.find(r => r.date === today);
-
-                        if (todayRecord)
-                            router.push(`/record/${todayRecord.id}`);
-                    }}
-                    className="w-full py-3 rounded-2xl text-sm font-medium transition-all duration-200 hover:shadow-md active:scale-[0.98] mb-4"
-                    style={{
-                        backgroundColor: "#FDDCE6",
-                        color: "#E8758A"
-                    }}>查看今天的记录
-                              </button>}
+                    className="fixed bottom-6 right-6 w-14 h-14 rounded-full shadow-lg flex items-center justify-center transition-all duration-200 hover:shadow-xl active:scale-[0.95] z-20"
+                    style={{ backgroundColor: "#F8A4B8" }}
+                >
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M12 5v14" />
+                        <path d="M5 12h14" />
+                    </svg>
+                </button>
                 {}
                 {loadingRecords ? <div className="flex items-center justify-center py-20">
                     <div
