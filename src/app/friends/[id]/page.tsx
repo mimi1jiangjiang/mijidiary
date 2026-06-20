@@ -44,8 +44,8 @@ export default function FriendRecordsPage() {
         headers: { 'x-session': session.access_token },
       });
       const data = await res.json();
-      if (data.records) {
-        setRecords(data.records);
+      if (data.data) {
+        setRecords(data.data);
       }
     } catch (err) {
       console.error('获取记录失败:', err);
