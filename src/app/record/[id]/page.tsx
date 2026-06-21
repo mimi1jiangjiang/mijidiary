@@ -221,7 +221,13 @@ export default function RecordDetailPage() {
                 编辑
               </button>
             )}
-            <ExportPdfButton recordId={record.id} date={record.date} />
+            <ExportPdfButton
+              recordId={record.id}
+              date={record.date}
+              photoUrls={record.photo_urls || []}
+              textContent={record.text_content || ''}
+              nickname={recordOwnerNickname}
+            />
           </div>
         </div>
       </header>

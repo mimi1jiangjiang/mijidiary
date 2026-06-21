@@ -2,59 +2,113 @@
 
 import { useState } from 'react';
 import { jsPDF } from 'jspdf';
-import html2canvas from 'html2canvas-pro';
 
 interface ExportPdfButtonProps {
   recordId: string;
   date: string;
+  photoUrls: string[];
+  textContent: string;
+  nickname?: string;
 }
 
-export function ExportPdfButton({ recordId, date }: ExportPdfButtonProps) {
+export function ExportPdfButton({ date, photoUrls, textContent, nickname }: ExportPdfButtonProps) {
   const [exporting, setExporting] = useState(false);
 
   const handleExport = async () => {
     setExporting(true);
     try {
-      const element = document.getElementById('record-detail-content');
-      if (!element) return;
-
-      // 临时移除按钮区域
-      const actionsArea = document.getElementById('record-actions');
-      const commentsArea = document.getElementById('comments-section');
-      const originalActionsDisplay = actionsArea?.style.display;
-      const originalCommentsDisplay = commentsArea?.style.display;
-      if (actionsArea) actionsArea.style.display = 'none';
-      if (commentsArea) commentsArea.style.display = 'none';
-
-      const canvas = await html2canvas(element, {
-        scale: 2,
-        useCORS: true,
-        allowTaint: true,
-        backgroundColor: '#FFF5F8',
-        logging: false,
-      });
-
-      // 恢复按钮区域
-      if (actionsArea) actionsArea.style.display = originalActionsDisplay || '';
-      if (commentsArea) commentsArea.style.display = originalCommentsDisplay || '';
-
-      const imgData = canvas.toDataURL('image/jpeg', 0.95);
-      const imgWidth = 210; // A4 width in mm
-      const pageHeight = 297; // A4 height in mm
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
-
       const pdf = new jsPDF('p', 'mm', 'a4');
-      let heightLeft = imgHeight;
-      let position = 0;
+      const pageWidth = 210;
+      const pageHeight = 297;
+      const margin = 20;
+      const contentWidth = pageWidth - margin * 2;
+      let yPos = margin;
 
-      pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight);
-      heightLeft -= pageHeight;
+      // 标题：咪记
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(22);
+      pdf.setTextColor(248, 164, 184); // #F8A4B8
+      pdf.text('MiJi', pageWidth / 2, yPos, { align: 'center' });
+      yPos += 8;
 
-      while (heightLeft > 0) {
-        position = heightLeft - imgHeight;
-        pdf.addPage();
-        pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight);
-        heightLeft -= pageHeight;
+      // 日期
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(12);
+      pdf.setTextColor(74, 51, 71); // #4A3347
+      const dateObj = new Date(date + 'T00:00:00');
+      const dateStr = `${dateObj.getFullYear()}.${String(dateObj.getMonth() + 1).padStart(2, '0')}.${String(dateObj.getDate()).padStart(2, '0')}`;
+      const subTitle = nickname ? `${nickname}  ·  ${dateStr}` : dateStr;
+      pdf.text(subTitle, pageWidth / 2, yPos, { align: 'center' });
+      yPos += 4;
+
+      // 分隔线
+      pdf.setDrawColor(248, 164, 184);
+      pdf.setLineWidth(0.5);
+      pdf.line(margin, yPos, pageWidth - margin, yPos);
+      yPos += 10;
+
+      // 照片
+      for (let i = 0; i < photoUrls.length; i++) {
+        const url = photoUrls[i];
+        try {
+          const imgData = await loadImageAsBase64(url);
+          const imgDims = getImageDimensions(imgData);
+
+          // 计算图片在 PDF 中的尺寸，保持原始比例
+          const maxImgWidth = contentWidth;
+          const maxImgHeight = 120; // 单张图最大高度120mm
+          let imgW = maxImgWidth;
+          let imgH = (imgDims.height * imgW) / imgDims.width;
+
+          // 如果高度超出限制，按高度缩放
+          if (imgH > maxImgHeight) {
+            imgH = maxImgHeight;
+            imgW = (imgDims.width * imgH) / imgDims.height;
+          }
+
+          // 检查是否需要新页面
+          if (yPos + imgH > pageHeight - margin) {
+            pdf.addPage();
+            yPos = margin;
+          }
+
+          // 居中放置
+          const xOffset = margin + (contentWidth - imgW) / 2;
+          pdf.addImage(imgData, 'JPEG', xOffset, yPos, imgW, imgH);
+          yPos += imgH + 6;
+        } catch {
+          // 图片加载失败，跳过
+          console.error(`图片加载失败: ${url}`);
+        }
+      }
+
+      yPos += 4;
+
+      // 文字内容
+      if (textContent) {
+        pdf.setFont('helvetica', 'normal');
+        pdf.setFontSize(11);
+        pdf.setTextColor(74, 51, 71); // #4A3347
+
+        const lines = pdf.splitTextToSize(textContent, contentWidth);
+        const lineHeight = 6;
+
+        for (let i = 0; i < lines.length; i++) {
+          if (yPos + lineHeight > pageHeight - margin) {
+            pdf.addPage();
+            yPos = margin;
+          }
+          pdf.text(lines[i], margin, yPos);
+          yPos += lineHeight;
+        }
+      }
+
+      // 页脚
+      yPos += 10;
+      if (yPos < pageHeight - margin) {
+        pdf.setFontSize(8);
+        pdf.setTextColor(155, 138, 158); // #9B8A9E
+        pdf.text('Made with MiJi', pageWidth / 2, pageHeight - margin, { align: 'center' });
       }
 
       const formattedDate = date.replace(/-/g, '');
@@ -94,4 +148,25 @@ export function ExportPdfButton({ recordId, date }: ExportPdfButtonProps) {
       )}
     </button>
   );
+}
+
+// 加载图片为 base64（通过后端代理绕过 CORS）
+async function loadImageAsBase64(url: string): Promise<string> {
+  const proxyUrl = `/api/proxy-image?url=${encodeURIComponent(url)}`;
+  const response = await fetch(proxyUrl);
+  if (!response.ok) throw new Error(`图片加载失败: ${url}`);
+  const blob = await response.blob();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(reader.result as string);
+    reader.onerror = () => reject(new Error(`图片读取失败: ${url}`));
+    reader.readAsDataURL(blob);
+  });
+}
+
+// 获取 base64 图片的原始尺寸
+function getImageDimensions(base64: string): { width: number; height: number } {
+  const img = new Image();
+  img.src = base64;
+  return { width: img.naturalWidth || img.width, height: img.naturalHeight || img.height };
 }
