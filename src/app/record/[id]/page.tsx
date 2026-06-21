@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
+import { ExportPdfButton } from '@/lib/export-pdf';
 
 interface Record {
   id: string;
@@ -210,21 +211,22 @@ export default function RecordDetailPage() {
           <h1 className="text-sm font-medium" style={{ color: '#4A3347' }}>
             {isOwnRecord ? '记录详情' : `${recordOwnerNickname || '好友'}的日记`}
           </h1>
-          {isOwnRecord && isToday ? (
-            <button
-              onClick={() => router.push('/record/new')}
-              className="text-sm transition-colors"
-              style={{ color: '#E8758A' }}
-            >
-              编辑
-            </button>
-          ) : (
-            <div className="w-8" />
-          )}
+          <div className="flex items-center gap-2">
+            {isOwnRecord && isToday && (
+              <button
+                onClick={() => router.push('/record/new')}
+                className="text-sm transition-colors"
+                style={{ color: '#E8758A' }}
+              >
+                编辑
+              </button>
+            )}
+            <ExportPdfButton recordId={record.id} date={record.date} />
+          </div>
         </div>
       </header>
 
-      <main className="max-w-lg mx-auto px-4 py-4 space-y-4">
+      <main id="record-detail-content" className="max-w-lg mx-auto px-4 py-4 space-y-4">
         {/* Record Detail Card */}
         <div className="rounded-2xl overflow-hidden shadow-sm" style={{ backgroundColor: '#FFFFFF' }}>
           {/* Photos - Gallery with dots indicator */}
@@ -298,7 +300,7 @@ export default function RecordDetailPage() {
         </div>
 
         {/* Comments Section */}
-        <div className="rounded-2xl p-4 shadow-sm" style={{ backgroundColor: '#FFFFFF' }}>
+        <div id="comments-section" className="rounded-2xl p-4 shadow-sm" style={{ backgroundColor: '#FFFFFF' }}>
           <p className="text-sm font-medium mb-3" style={{ color: '#4A3347' }}>
             留言 ({comments.length})
           </p>
