@@ -143,11 +143,18 @@ export default function RecordDetailPage() {
     }
   };
 
-  const formatDate = (dateStr: string) => {
-    const date = new Date(dateStr + 'T00:00:00');
-    return date.toLocaleDateString('zh-CN', {
+  const formatDate = (dateStr: string, createdAt?: string) => {
+    const d = new Date(dateStr + 'T00:00:00');
+    const datePart = d.toLocaleDateString('zh-CN', {
       year: 'numeric', month: 'long', day: 'numeric', weekday: 'long'
     });
+    if (createdAt) {
+      const ct = new Date(createdAt);
+      const hours = ct.getHours().toString().padStart(2, '0');
+      const minutes = ct.getMinutes().toString().padStart(2, '0');
+      return `${datePart} ${hours}:${minutes}`;
+    }
+    return datePart;
   };
 
   const formatTime = (isoStr: string) => {
@@ -280,7 +287,7 @@ export default function RecordDetailPage() {
             {/* Date */}
             <div className="flex items-center gap-2 mb-3">
               <span className="text-sm">📅</span>
-              <span className="text-xs" style={{ color: '#9B8A9E' }}>{formatDate(record.date)}</span>
+              <span className="text-xs" style={{ color: '#9B8A9E' }}>{formatDate(record.date, record.created_at)}</span>
             </div>
 
             {/* Text Content */}

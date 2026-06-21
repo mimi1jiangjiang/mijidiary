@@ -62,13 +62,20 @@ export default function FriendRecordsPage() {
     fetchRecords();
   }, [user, router, fetchRecords]);
 
-  const formatDate = (dateStr: string) => {
-    const date = new Date(dateStr + 'T00:00:00');
+  const formatDate = (dateStr: string, createdAt?: string) => {
+    const d = new Date(dateStr + 'T00:00:00');
     const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
-    const month = date.getMonth() + 1;
-    const day = date.getDate();
-    const weekday = weekdays[date.getDay()];
-    return `${month}月${day}日 ${weekday}`;
+    const month = d.getMonth() + 1;
+    const day = d.getDate();
+    const weekday = weekdays[d.getDay()];
+    const datePart = `${month}月${day}日 ${weekday}`;
+    if (createdAt) {
+      const ct = new Date(createdAt);
+      const hours = ct.getHours().toString().padStart(2, '0');
+      const minutes = ct.getMinutes().toString().padStart(2, '0');
+      return `${datePart} ${hours}:${minutes}`;
+    }
+    return datePart;
   };
 
   const getPreview = (text: string) => {
@@ -131,7 +138,7 @@ export default function FriendRecordsPage() {
                     </div>
                   )}
                   <div className="flex-1 min-w-0">
-                    <p className="text-[#9B8A9E] text-xs mb-1">{formatDate(record.date)}</p>
+                    <p className="text-[#9B8A9E] text-xs mb-1">{formatDate(record.date, record.created_at)}</p>
                     <p className="text-[#4A3347] text-sm leading-relaxed">
                       {getPreview(record.text_content)}
                     </p>

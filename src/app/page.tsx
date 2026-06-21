@@ -121,14 +121,21 @@ export default function HomePage() {
         await signOut();
     };
 
-    const formatDate = (dateStr: string) => {
-        const date = new Date(dateStr + "T00:00:00");
-        const year = date.getFullYear();
-        const month = date.getMonth() + 1;
-        const day = date.getDate();
+    const formatDate = (dateStr: string, createdAt?: string) => {
+        const d = new Date(dateStr + "T00:00:00");
+        const year = d.getFullYear();
+        const month = d.getMonth() + 1;
+        const day = d.getDate();
         const weekDays = ["日", "一", "二", "三", "四", "五", "六"];
-        const weekDay = weekDays[date.getDay()];
-        return `${year}年${month}月${day}日 周${weekDay}`;
+        const weekDay = weekDays[d.getDay()];
+        const datePart = `${year}年${month}月${day}日 周${weekDay}`;
+        if (createdAt) {
+            const ct = new Date(createdAt);
+            const hours = ct.getHours().toString().padStart(2, "0");
+            const minutes = ct.getMinutes().toString().padStart(2, "0");
+            return `${datePart} ${hours}:${minutes}`;
+        }
+        return datePart;
     };
 
     const today = new Date().toLocaleDateString("sv-SE", { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
@@ -325,7 +332,7 @@ export default function HomePage() {
                                     style={{
                                         color: "#9B8A9E"
                                     }}>
-                                    {formatDate(record.date)}
+                                    {formatDate(record.date, record.created_at)}
                                 </p>
                                 <p
                                     className="text-sm leading-relaxed line-clamp-2"
