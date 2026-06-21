@@ -52,7 +52,7 @@ export function ExportPdfButton({ date, photoUrls, textContent, nickname }: Expo
         const url = photoUrls[i];
         try {
           const imgData = await loadImageAsBase64(url);
-          const imgDims = getImageDimensions(imgData);
+          const imgDims = await getImageDimensions(imgData);
 
           // 计算图片在 PDF 中的尺寸，保持原始比例
           const maxImgWidth = contentWidth;
@@ -164,9 +164,12 @@ async function loadImageAsBase64(url: string): Promise<string> {
   });
 }
 
-// 获取 base64 图片的原始尺寸
-function getImageDimensions(base64: string): { width: number; height: number } {
-  const img = new Image();
-  img.src = base64;
-  return { width: img.naturalWidth || img.width, height: img.naturalHeight || img.height };
+// 获取 base64 图片的原始尺寸（等待加载完成）
+function getImageDimensions(base64: string): Promise<{ width: number; height: number }> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight });
+    img.onerror = () => reject(new Error('获取图片尺寸失败'));
+    img.src = base64;
+  });
 }
